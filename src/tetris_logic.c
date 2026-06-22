@@ -3,6 +3,25 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+void printPlayfield(GameState* game) {
+    int row = 0, column = 0;
+    printf("La matriz de la grilla actual es:\n");
+    for (int i = 0; i < BOARD_HEIGHT + 1; i++) {
+        if (i == 3) printf("   ---------------------------------------\n");
+        if (i == BOARD_HEIGHT) printf("   ---------------------------------------\n");
+        for (int j = 0; j < BOARD_WIDTH; j++) {
+            if (j == 0 && i < BOARD_HEIGHT) printf("%2d | ", row++);
+            if (i < BOARD_HEIGHT) printf("%2c ", game->playfield.matrix[i][j]);
+            if (j == BOARD_WIDTH - 1 && i < BOARD_HEIGHT) printf("|\n");
+            if (i == BOARD_HEIGHT) {
+                if (j != 0) printf("%2d ", column++);
+                else printf("     %2d ", column++);
+            }
+        }
+    }
+    printf("\n");
+}
+
 void initPlayfield(GameState *game) {
     for (int i = 0; i < BOARD_HEIGHT; i++) {
         for (int j = 0; j < BOARD_WIDTH; j++) {
@@ -15,6 +34,7 @@ void initPlayfield(GameState *game) {
             }
         }
     }
+    if (game->test) printPlayfield(game);
 }
 
 float calculateDifficulty(Uint8 level) { return (pow((0.8 - ((level - 1) * 0.007)), level - 1)) * 60; }
@@ -206,6 +226,7 @@ void gameUpdate(GameState *game) {
                 game->countLocks = 0;
                 game->lock_timer = game->totalFrames + 30;
                 game->lock_delay = true;
+                if (game->test) printf("LOCK DELAY INICIADO\n");
             }
         } else {
             if (game->lock_delay) {
@@ -221,6 +242,7 @@ void gameUpdate(GameState *game) {
         if ((game->shifted || game->rotated) && game->countLocks < 5) {
             game->lock_timer = game->totalFrames + 30;
             game->rotated = game->shifted = false;
+            if (game->test) printf("LOCK DELAY RESET\n");
             game->countLocks++;
         }
         if (game->totalFrames > game->lock_timer) {
@@ -302,10 +324,14 @@ bool checkGameOver(GameState *game) {
     }
     switch (countBlocks) {
     case 3:
-        if (game->clearedLines == 0) isGameOver = true;
+        if (game->clearedLines == 0) {
+            isGameOver = true;
+            if (game->test) printf("GAME OVER!!!!\n");
+        }
         break;
     case 4:
         isGameOver = true;
+        if (game->test) printf("GAME OVER!!!!\n");
         break;
     default:
         break;
@@ -375,4 +401,9 @@ void updatePlayfield(GameState *game) {
     game->totalCleared += game->clearedLines;
     if (game->lastStackRow <= 5) game->gameOver = checkGameOver(game);
     if (!game->gameOver) newTetromino(game);
+
+    if (game->test) {
+        printPlayfield(game);
+        printf("lastDropedRow: %d, lastDropedSize: %d!!!!!!!!!!\n", game->lastDropedRow, game->lastDropedSize);
+    }
 }

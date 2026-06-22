@@ -16,3 +16,4 @@ void softDropTetromino(GameState *game);
 bool checkFallTime(Uint64 totalFrames, float difficulty);
 void calculateScore(GameState *game, int linesCleared);
 float calculateDifficulty(Uint8 level);
+void printPlayfield(GameState* game);
