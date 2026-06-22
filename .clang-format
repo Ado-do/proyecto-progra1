@@ -1,0 +1,20 @@
+ColumnLimit: 120
+IndentWidth: 4
+UseTab: Never
+
+AllowShortFunctionsOnASingleLine: All
+
+AllowShortIfStatementsOnASingleLine: true
+
+IndentAccessModifiers: false
+AccessModifierOffset: -4
+
+IndentCaseLabels: false
+AllowShortCaseExpressionOnASingleLine: true
+AlignConsecutiveShortCaseStatements:
+  Enabled: true
+  AcrossEmptyLines: true
+  AcrossComments: true
+  AlignCaseColons: false
+
+BreakTemplateDeclarations: Yes

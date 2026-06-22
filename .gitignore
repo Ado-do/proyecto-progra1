@@ -452,3 +452,6 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 *.json
+
+# LSP
+compile_commands.json
