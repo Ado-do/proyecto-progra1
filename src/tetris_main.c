@@ -132,66 +132,87 @@ void framesControl(GameState *game) {
     }
 }
 
+bool setupGame(GameState *game) {
+    game->test = true;
+    game->currBackground = 1;
+    game->currGameOverTitle = 1;
+    game->phase = STATE_PLAYING;
+
+    for (int i = 0; i < 7; i++) {
+        game->bags[0][i] = i;
+        game->bags[1][i] = i;
+    }
+
+    if (!initTetris(game)) {
+        printf("Error inicializando SDL: %s\n", SDL_GetError());
+        SDL_Delay(3000);
+        return false;
+    }
+
+    game->upheavalFont.path = "assets/fonts/upheaval.ttf";
+    game->upheavalFont.size = 20;
+    openFont(game, &game->upheavalFont);
+
+    game->textFPS = initText("FPS: 60", &game->upheavalFont, (SDL_Color){255, 255, 255, 200}, 10, 1, 1);
+    game->textIntruc =
+        initText("Press R to restart game", &game->upheavalFont, (SDL_Color){255, 255, 255, 200}, 610, 1, 1);
+    game->textLevel = initText("Level: 0", &game->upheavalFont, (SDL_Color){255, 255, 255, 255}, 50, 700, 1.3);
+    game->textScore = initText("Score: 0", &game->upheavalFont, (SDL_Color){255, 255, 255, 255}, 50, 730, 1.3);
+    game->textLines = initText("Lines: 0", &game->upheavalFont, (SDL_Color){255, 255, 255, 255}, 50, 760, 1.3);
+    game->textRecord = initText("New Record!", &game->upheavalFont, (SDL_Color){255, 255, 255, 255}, 320, 530, 2);
+
+    loadBackgroundsTextures(game);
+    loadGameOverTextures(game);
+    loadTetrominoesTextures(game);
+
+    game->gameboardExt = IMG_LoadTexture(game->renderer, "assets/gameboards/gameboardExt.png");
+    game->gameboardInt = IMG_LoadTexture(game->renderer, "assets/gameboards/gameboardInt.png");
+    if (game->gameboardExt == NULL || game->gameboardInt == NULL) {
+        printf("Error cargando texturas del tablero: %s\n", SDL_GetError());
+        exit(1);
+    }
+
+    loadTextTexture(game, game->textIntruc);
+    loadTextTexture(game, game->textScore);
+    loadTextTexture(game, game->textLines);
+    loadTextTexture(game, game->textRecord);
+    updateTextTexture(game, game->textLevel, game->level);
+
+    initPlayfield(game);
+
+    game->level = 1;
+    game->difficulty = calculateDifficulty(game->level);
+
+    newTetromino(game);
+
+    game->running = true;
+    game->start_time = SDL_GetTicks64();
+
+    return true;
+}
+
+void cleanupGame(GameState *game) {
+    destroyText(game->textRecord);
+    destroyText(game->textLines);
+    destroyText(game->textScore);
+    destroyText(game->textLevel);
+    destroyText(game->textIntruc);
+    destroyText(game->textFPS);
+    if (game->upheavalFont.font) TTF_CloseFont(game->upheavalFont.font);
+
+    quitTetris(game);
+}
+
 int main(int argc, char *argv[]) {
     (void)argc;
     (void)argv;
     srand(time(NULL));
 
     GameState game = {0};
-    game.test = true;
-    game.currBackground = 1;
-    game.currGameOverTitle = 1;
-    game.phase = STATE_PLAYING;
 
-    for (int i = 0; i < 7; i++) {
-        game.bags[0][i] = i;
-        game.bags[1][i] = i;
-    }
-
-    if (!initTetris(&game)) {
-        printf("Error inicializando SDL: %s\n", SDL_GetError());
-        SDL_Delay(3000);
+    if (!setupGame(&game)) {
         return -1;
     }
-
-    game.upheavalFont.path = "assets/fonts/upheaval.ttf";
-    game.upheavalFont.size = 20;
-    openFont(&game, &game.upheavalFont);
-
-    game.textFPS = initText("FPS: 60", &game.upheavalFont, (SDL_Color){255, 255, 255, 200}, 10, 1, 1);
-    game.textIntruc =
-        initText("Press R to restart game", &game.upheavalFont, (SDL_Color){255, 255, 255, 200}, 610, 1, 1);
-    game.textLevel = initText("Level: 0", &game.upheavalFont, (SDL_Color){255, 255, 255, 255}, 50, 700, 1.3);
-    game.textScore = initText("Score: 0", &game.upheavalFont, (SDL_Color){255, 255, 255, 255}, 50, 730, 1.3);
-    game.textLines = initText("Lines: 0", &game.upheavalFont, (SDL_Color){255, 255, 255, 255}, 50, 760, 1.3);
-    game.textRecord = initText("New Record!", &game.upheavalFont, (SDL_Color){255, 255, 255, 255}, 320, 530, 2);
-
-    loadBackgroundsTextures(&game);
-    loadGameOverTextures(&game);
-    loadTetrominoesTextures(&game);
-
-    game.gameboardExt = IMG_LoadTexture(game.renderer, "assets/gameboards/gameboardExt.png");
-    game.gameboardInt = IMG_LoadTexture(game.renderer, "assets/gameboards/gameboardInt.png");
-    if (game.gameboardExt == NULL || game.gameboardInt == NULL) {
-        printf("Error cargando texturas del tablero: %s\n", SDL_GetError());
-        exit(1);
-    }
-
-    loadTextTexture(&game, game.textIntruc);
-    loadTextTexture(&game, game.textScore);
-    loadTextTexture(&game, game.textLines);
-    loadTextTexture(&game, game.textRecord);
-    updateTextTexture(&game, game.textLevel, game.level);
-
-    initPlayfield(&game);
-
-    game.level = 1;
-    game.difficulty = calculateDifficulty(game.level);
-
-    newTetromino(&game);
-
-    game.running = true;
-    game.start_time = SDL_GetTicks64();
 
     while (game.running) {
         game.capTimer = SDL_GetTicks64();
@@ -205,15 +226,6 @@ int main(int argc, char *argv[]) {
         framesControl(&game);
     }
 
-    destroyText(game.textRecord);
-    destroyText(game.textLines);
-    destroyText(game.textScore);
-    destroyText(game.textLevel);
-    destroyText(game.textIntruc);
-    destroyText(game.textFPS);
-    if (game.upheavalFont.font) TTF_CloseFont(game.upheavalFont.font);
-
-    quitTetris(&game);
-
+    cleanupGame(&game);
     return 0;
 }
